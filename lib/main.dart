@@ -297,7 +297,10 @@ class _WachbuchAppState extends State<WachbuchApp> with WidgetsBindingObserver {
       }
     }
     // Ohne gültige Anmeldung bleiben keine Offline-Daten liegen.
-    if (token == null || token.isEmpty) await _clearOfflineCaches();
+    if (token == null || token.isEmpty) {
+      _clearStalePushRegistration();
+      await _clearOfflineCaches();
+    }
 
     final initialLink = await widget.linkSource.getInitialLink();
 
@@ -481,6 +484,22 @@ class _WachbuchAppState extends State<WachbuchApp> with WidgetsBindingObserver {
   Future<void> _onPaired(String url, AuthToken token) async {
     await _teardownSession(nextServer: url);
     await _onLoggedIn(url, token.value, expiresAt: token.expiresAt);
+  }
+
+  /// Ohne gültige Anmeldung bleibt auch keine Push-Registrierung zurück.
+  /// Der Schalter der Person bleibt erhalten; ohne gespeicherte Registrierung
+  /// wird Google oder Apple gar nicht erst gefragt.
+  void _clearStalePushRegistration() {
+    final store = MobilePushStore();
+    unawaited(() async {
+      try {
+        final registration = await store.readRegistered();
+        await store.clearRegistered();
+        if (registration != null) await _pushProvider.deleteToken();
+      } catch (error) {
+        debugPrint('Push-Registrierung nicht vollständig entfernt: $error');
+      }
+    }());
   }
 
   Future<void> _clearOfflineCaches() async {
@@ -823,8 +842,10 @@ class _WachbuchAppState extends State<WachbuchApp> with WidgetsBindingObserver {
     );
     // Nach einem Wachenwechsel darf der alte Chatverlauf nicht liegen bleiben.
     return api
-      ..onIdentityChanged =
-          () => ChatHistoryStore.keepOnly(chatStorageNamespace(api));
+      ..onIdentityChanged = () {
+        ChatHistoryStore.keepOnly(chatStorageNamespace(api));
+        ChatMediaStore.instance.clear();
+      };
   }
 
   /// Zentrale Reaktion auf 401 bzw. 403 „Kein aktiver Wachenzugang“:
