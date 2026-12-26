@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +27,60 @@ final _mp4 = Uint8List.fromList([
   ..._box('moov', List.filled(20, 1)),
   ..._box('mdat', List.filled(100, 7)),
 ]);
+
+class _BrokenImage implements ui.Image {
+  _BrokenImage(this.onDispose);
+  final void Function() onDispose;
+
+  @override
+  int get width => 2;
+
+  @override
+  int get height => 2;
+
+  @override
+  Future<ByteData?> toByteData({
+    ui.ImageByteFormat format = ui.ImageByteFormat.rawRgba,
+  }) async =>
+      throw StateError('Dekodieren gescheitert');
+
+  @override
+  void dispose() => onDispose();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _BrokenFrame implements ui.FrameInfo {
+  _BrokenFrame(this.image);
+
+  @override
+  final ui.Image image;
+
+  @override
+  Duration get duration => Duration.zero;
+}
+
+class _BrokenCodec implements ui.Codec {
+  _BrokenCodec(this.frame, this.onDispose);
+  final ui.FrameInfo frame;
+  final void Function() onDispose;
+
+  @override
+  int get frameCount => 1;
+
+  @override
+  int get repetitionCount => 0;
+
+  @override
+  Future<ui.FrameInfo> getNextFrame() async => frame;
+
+  @override
+  void dispose() => onDispose();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 WachbuchApi _api(MockClientHandler handler) => WachbuchApi(
       baseUrl: 'https://wache.example.org',
@@ -98,6 +153,23 @@ void main() {
         shrinkChatImage(Uint8List.fromList(List.filled(100, 1))),
         problem(ChatMediaProblem.unsupported),
       );
+    });
+
+    test('Fehler nach dem Dekodieren gibt Codec und Bild frei', () async {
+      var codecDisposed = false;
+      var imageDisposed = false;
+      await expectLater(
+        shrinkChatImage(
+          Uint8List(0),
+          decode: (_) async => _BrokenCodec(
+            _BrokenFrame(_BrokenImage(() => imageDisposed = true)),
+            () => codecDisposed = true,
+          ),
+        ),
+        problem(ChatMediaProblem.unsupported),
+      );
+      expect(imageDisposed, isTrue);
+      expect(codecDisposed, isTrue);
     });
 
     test('prepare löscht die Kopie der Auswahl immer', () async {

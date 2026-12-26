@@ -252,6 +252,41 @@ void main() {
       }
     });
 
+    test('Umschlagen für viele Empfänger läuft neben dem Aufrufer', () async {
+      const publicJwk = {
+        'kty': 'EC',
+        'crv': 'P-256',
+        'x': 'AZQtv9vAQ-cNiNrOIXNMnoltPWutBNOBKBaT-vVGU1M',
+        'y': 'X-eE4z_DhcDRcTARZ7-_DM0KtrG4dnc3M9lFEJAJFa0',
+      };
+      final recipients = [
+        for (var i = 1; i <= 40; i++) {'user_id': i, 'public_jwk': publicJwk},
+      ];
+      var ticks = 0;
+      final timer = Timer.periodic(
+        const Duration(milliseconds: 5),
+        (_) => ticks++,
+      );
+      addTearDown(timer.cancel);
+      final payload = await E2ee.encryptForRecipientsOffUi(
+        'Gruppeninfo',
+        recipients,
+      );
+      expect(ticks, greaterThan(0));
+      final wraps = payload['key_wraps'] as Map;
+      expect(wraps.keys.toSet(), {for (var i = 1; i <= 40; i++) '$i'});
+      final envelope = {
+        'is_encrypted': true,
+        'ciphertext': payload['ciphertext'],
+        'nonce': payload['nonce'],
+        'wrap': wraps['40'],
+      };
+      expect(
+        E2ee.decryptEnvelope(envelope, Map<String, dynamic>.from(_recipientPrivateJwk)),
+        'Gruppeninfo',
+      );
+    });
+
     test('legacy plaintext envelope returns its body', () {
       final plain = E2ee.decryptEnvelope(
         {'is_encrypted': false, 'legacy_body': 'alter Klartext'},

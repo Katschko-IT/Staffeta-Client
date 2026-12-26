@@ -146,6 +146,7 @@ class _ChatThreadPageState extends State<ChatThreadPage>
   }
 
   Future<void> _refresh() {
+    if (!mounted) return Future<void>.value();
     setState(() => _inputError = null);
     return _chat.refresh();
   }

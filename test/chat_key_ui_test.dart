@@ -153,6 +153,37 @@ void main() {
     });
   }
 
+  testWidgets('Passphrase ändern: Abmelden währenddessen registriert nichts',
+      (tester) async {
+    tester.view.physicalSize = const Size(1000, 2400);
+    addTearDown(tester.view.reset);
+    final api = _Api(me);
+    final session = CryptoSession();
+    await tester.pumpWidget(localizedApp(
+      home: Scaffold(body: ChatPassphraseSheet(api: api, session: session)),
+    ));
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), _oldPassphrase);
+    await tester.enterText(fields.at(1), _newPassphrase);
+    await tester.enterText(fields.at(2), 'anmeldung');
+    final button = find.widgetWithText(FilledButton, 'Passphrase ändern');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pump();
+    expect(find.text('Wird geändert …'), findsOneWidget);
+    api.endSession();
+    final idle = find.widgetWithText(FilledButton, 'Passphrase ändern');
+    for (var i = 0; i < 1200 && api.sent == null && idle.evaluate().isEmpty; i++) {
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    }
+    await tester.pump();
+    expect(api.sent, isNull);
+    expect(find.textContaining('Passphrase geändert'), findsNothing);
+    expect(find.text('Wird geändert …'), findsNothing);
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
   testWidgets('Hinweise: neue Person, geänderter Schlüssel und Empfänger',
       (tester) async {
     ChatMemberKey key(int id, String name, E2eeIdentity identity) =>
