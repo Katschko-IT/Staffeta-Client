@@ -255,6 +255,6 @@ class RecipientChecker {
     if (result.recipients.isEmpty) {
       throw const E2eeException('Kein Empfänger mit gültigem Schlüssel.');
     }
-    return E2ee.encryptForRecipients(text, result.recipients);
+    return E2ee.encryptForRecipientsOffUi(text, result.recipients);
   }
 }

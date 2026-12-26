@@ -64,6 +64,10 @@ class _ChatPassphraseSheetState extends State<ChatPassphraseSheet> {
             oldPassphrase: _old.text,
             newPassphrase: _next.text,
           );
+          if (widget.api.sessionEnded) {
+            if (mounted) setState(() => _busy = false);
+            return;
+          }
           await widget.api.registerChatIdentity(
             publicJwk: wrapped.publicJwk,
             wrappedPrivateJwk: wrapped.wrappedPrivateJwk,
@@ -74,6 +78,10 @@ class _ChatPassphraseSheetState extends State<ChatPassphraseSheet> {
             expectedSalt: bundle['kdf_salt'] as String,
             currentPassword: _login.text,
           );
+          if (widget.api.sessionEnded) {
+            if (mounted) setState(() => _busy = false);
+            return;
+          }
           widget.session.weakPassphrase = false;
           if (!mounted) return;
           final messenger = ScaffoldMessenger.of(context);

@@ -42,6 +42,13 @@ const _station = ChatRoom.station();
 const _private = ChatRoom.private(4, otherId: 2);
 const _group = ChatRoom.group(3);
 
+/// Wartet real auf eine Bedingung asynchroner Abläufe.
+Future<void> _waitFor(bool Function() condition) async {
+  for (var i = 0; i < 300 && !condition(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
 /// Lässt angestoßene Abläufe zu Ende laufen: Ohne Netz versucht der Client es
 /// erst einige Male, bevor er aufgibt.
 Future<void> _settle([ChatThreadController? chat]) async {
@@ -276,6 +283,53 @@ void main() {
       expect(server.read, [1, 2]);
     });
 
+    test('Wachenwechsel: Lesestand beginnt bei null', () async {
+      for (var i = 1; i <= 5; i++) {
+        server.receive('alt $i');
+      }
+      final chat = controller();
+      await chat.open();
+      await _settle();
+      expect(server.read, [5]);
+
+      final kept = Map<String, dynamic>.from(server.messages[1]);
+      server
+        ..station = 8
+        ..messages.clear();
+      server.messages.add(kept);
+      await api.me();
+      await chat.poll();
+      await _settle();
+      expect(texts(chat), ['alt 2']);
+      expect(server.read, [5, 2]);
+    });
+
+    test('Verlauf verworfen: Lesestand beginnt bei null', () async {
+      for (var i = 1; i <= 5; i++) {
+        server.receive('$i');
+      }
+      final chat = controller();
+      await chat.open();
+      await _settle();
+      expect(server.read, [5]);
+
+      server.fail['GET chat/state/'] = 403;
+      try {
+        await chat.poll();
+        fail('Zugriff müsste scheitern');
+      } on ApiException catch (error) {
+        chat.pollDenied(error);
+      }
+      expect(chat.messages, isEmpty);
+      server
+        ..fail.clear()
+        ..messages.removeWhere((message) => message['id'] != 2);
+      await chat.poll();
+      await _settle();
+      expect(texts(chat), ['2']);
+      expect(server.read, [5, 2]);
+    });
+
     test('Löschen, Melden und Sperren', () async {
       server.receive('Hallo');
       final chat = controller(_private);
@@ -457,6 +511,108 @@ void main() {
       await chat.outbox.flush();
       expect(server.sent, isEmpty);
       expect(chat.pending, isEmpty);
+    });
+
+    test('weit zurückliegendes Zitat: 422 verwirft den Bezug nicht', () async {
+      for (var i = 1; i <= 101; i++) {
+        server.receive('$i');
+      }
+      final chat = controller();
+      await chat.open();
+      expect(chat.messages, hasLength(80));
+      expect(chat.hasMore, isTrue);
+
+      server.online = false;
+      expect(await chat.send('Antwort', replyTo: 1), isTrue);
+      await _settle(chat);
+      server
+        ..online = true
+        ..fail['POST chat/'] = 422
+        ..receive('102');
+      await chat.poll();
+      for (var i = 0; i < 200; i++) {
+        if (states(chat).single != PendingState.waiting &&
+            states(chat).single != PendingState.sending) {
+          break;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(states(chat), [PendingState.failed]);
+      expect(chat.pending.single.message.replyRefused, isFalse);
+
+      server.fail.clear();
+      await chat.retryPending(chat.pending.single.message);
+      await _settle(chat);
+      expect(server.sent.single['reply_to'], 1);
+    });
+
+    test('Lücken: altes vorhandenes Zitat hinter mehreren Seiten', () async {
+      final target = server.receive('Frage');
+      var added = 0;
+      for (var id = 3; id <= 185; id++) {
+        if (id % 12 == 0) continue;
+        server.receive('$id', id: id);
+        added++;
+      }
+      expect(added, greaterThan(160));
+      final chat = controller();
+      await chat.open();
+      expect(chat.messages, hasLength(80));
+      expect(chat.hasMore, isTrue);
+
+      server.online = false;
+      expect(await chat.send('Antwort', replyTo: target), isTrue);
+      await _settle(chat);
+      server
+        ..online = true
+        ..fail['POST chat/'] = 422
+        ..receive('Neu');
+      await chat.poll();
+      await _waitFor(
+        () => chat.pending.isNotEmpty && states(chat).single == PendingState.failed,
+      );
+      expect(states(chat), [PendingState.failed]);
+      expect(chat.pending.single.message.replyRefused, isFalse);
+
+      server.fail.clear();
+      await chat.retryPending(chat.pending.single.message);
+      await _settle(chat);
+      expect(server.sent.single['reply_to'], target);
+    });
+
+    test('Lücken: altes gelöschtes Zitat geht ohne Bezug', () async {
+      final target = server.receive('Frage');
+      server.messages.removeWhere((message) => message['id'] == target);
+      var added = 0;
+      for (var id = 3; id <= 185; id++) {
+        if (id % 12 == 0) continue;
+        server.receive('$id', id: id);
+        added++;
+      }
+      expect(added, greaterThan(160));
+      final chat = controller();
+      await chat.open();
+      expect(chat.messages, hasLength(80));
+      expect(chat.hasMore, isTrue);
+
+      server.online = false;
+      expect(await chat.send('Antwort', replyTo: target), isTrue);
+      await _settle(chat);
+      server
+        ..online = true
+        ..fail['POST chat/'] = 422
+        ..receive('Neu');
+      await chat.poll();
+      await _waitFor(
+        () => chat.pending.isNotEmpty && states(chat).single == PendingState.failed,
+      );
+      expect(states(chat), [PendingState.failed]);
+      expect(chat.pending.single.message.replyRefused, isTrue);
+
+      server.fail.clear();
+      await chat.retryPending(chat.pending.single.message);
+      await _settle(chat);
+      expect(server.sent.single, isNot(contains('reply_to')));
     });
 
     test('Bezug inzwischen gelöscht: „Erneut senden“ geht ohne ihn', () async {

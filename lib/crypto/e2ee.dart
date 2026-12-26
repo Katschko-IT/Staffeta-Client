@@ -403,6 +403,19 @@ class E2ee {
     };
   }
 
+  /// [encryptForRecipients] ohne Blockieren der Oberfläche: Ein oder zwei
+  /// Empfänger sind auf dem Gerät schneller als ein eigenes Isolate, ab mehr
+  /// Empfängern läuft die P-256/ECDH-Arbeit in einem Hintergrund-Isolate.
+  static Future<Map<String, dynamic>> encryptForRecipientsOffUi(
+    String plaintext,
+    List<Map<String, dynamic>> recipients,
+  ) {
+    if (recipients.length <= 2) {
+      return Future.value(encryptForRecipients(plaintext, recipients));
+    }
+    return Isolate.run(() => encryptForRecipients(plaintext, recipients));
+  }
+
   /// Decrypt a server envelope with the viewer's private JWK.
   /// Legacy plaintext rows (`is_encrypted == false`) return their body.
   static String decryptEnvelope(
