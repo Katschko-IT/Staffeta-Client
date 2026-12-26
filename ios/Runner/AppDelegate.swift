@@ -8,10 +8,20 @@ import UserNotifications
   private var pushChannel: FlutterMethodChannel?
   private var tokenRequests: [FlutterResult] = []
   private var pushToken: String?
+  // Wie ACTIVE in Push.kt: bleibt über einen Neustart erhalten, damit eine
+  // Meldung direkt nach dem Start nicht verloren geht.
+  private let pushStateKey = "staffeta_push_state"
+  private let pushStateOff = 0
+  private let pushStateActive = 1
   /// Dart hat die Startadresse abgeholt; ab dann gehen Tipps direkt an Dart.
   private var pushStarted = false
   private var initialUrl: String?
   private var openConversation: String?
+
+  private var pushState: Int {
+    get { UserDefaults.standard.integer(forKey: pushStateKey) }
+    set { UserDefaults.standard.set(newValue, forKey: pushStateKey) }
+  }
 
   override func application(
     _ application: UIApplication,
@@ -39,12 +49,15 @@ import UserNotifications
   private func handlePush(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "getToken":
+      pushState = pushStateActive
       tokenRequests.append(result)
       UIApplication.shared.registerForRemoteNotifications()
     case "deleteToken":
+      pushState = pushStateOff
       UIApplication.shared.unregisterForRemoteNotifications()
       pushToken = nil
       answerTokenRequests(nil)
+      removeDeliveredPushNotifications()
       result(nil)
     case "getInitialNotificationUrl":
       pushStarted = true
@@ -55,6 +68,20 @@ import UserNotifications
       result(nil)
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// Nur bereits angezeigte Push-Meldungen entfernen; lokale Erinnerungen
+  /// gehören flutter_local_notifications und bleiben stehen.
+  private func removeDeliveredPushNotifications() {
+    let center = UNUserNotificationCenter.current()
+    center.getDeliveredNotifications { notifications in
+      let identifiers = notifications
+        .filter { $0.request.trigger is UNPushNotificationTrigger }
+        .map { $0.request.identifier }
+      if !identifiers.isEmpty {
+        center.removeDeliveredNotifications(withIdentifiers: identifiers)
+      }
     }
   }
 
@@ -96,6 +123,10 @@ import UserNotifications
     guard notification.request.trigger is UNPushNotificationTrigger else {
       super.userNotificationCenter(
         center, willPresent: notification, withCompletionHandler: completionHandler)
+      return
+    }
+    guard pushState == pushStateActive else {
+      completionHandler([])
       return
     }
     let url = notification.request.content.userInfo["url"] as? String

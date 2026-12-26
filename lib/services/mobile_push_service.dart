@@ -279,6 +279,7 @@ class MobilePushService {
   /// Erlaubt das System Benachrichtigungen? Ohne Angabe gilt „ja“.
   final Future<bool> Function()? notificationsAllowed;
   bool _syncing = false;
+  bool _pending = false;
 
   String get _serverKey {
     final root = api.baseUrl.endsWith('/')
@@ -292,8 +293,20 @@ class MobilePushService {
   Future<void>? _running;
 
   Future<void> sync({String appVersion = ''}) async {
-    if (_syncing) return;
-    await (_running = _sync(appVersion));
+    if (api.sessionEnded) return;
+    if (_syncing) {
+      _pending = true;
+      final running = _running;
+      if (running != null) {
+        try {
+          await running;
+        } catch (_) {
+          // Den Fehler meldet der laufende Aufruf.
+        }
+      }
+      return;
+    }
+    await (_running = _syncUntilSettled(appVersion));
   }
 
   /// Nach einem Passwortwechsel: Der Server hat Push auf allen Geräten beendet,
@@ -310,80 +323,89 @@ class MobilePushService {
     await sync(appVersion: appVersion);
   }
 
-  Future<void> _sync(String appVersion) async {
+  Future<void> _syncUntilSettled(String appVersion) async {
     _syncing = true;
     try {
-      final enabled = await store.readEnabled();
-      if (!enabled) return;
-      final platform = provider.platform;
-      if (platform != 'ios' && platform != 'android') return;
-      if (await notificationsAllowed?.call() == false) {
-        // Erlaubnis entzogen: nichts mehr an Google oder Apple schicken.
-        if (await store.readRegistered() != null) await unregisterOnLogout();
-        return;
-      }
-      final token = (await provider.getToken())?.trim();
-      if (token == null || token.isEmpty) return;
-      // Währenddessen abgeschaltet oder abgemeldet.
-      if (api.sessionEnded || !await store.readEnabled()) return;
-
-      final existing = await store.readRegistered();
-      if (existing != null &&
-          await store.registeredRecently() &&
-          existing.serverKey == _serverKey &&
-          existing.platform == platform &&
-          existing.token == token) {
-        return;
-      }
-
-      if (existing != null &&
-          (existing.token != token || existing.platform != platform)) {
-        try {
-          await api.unregisterPushDevice(
-            platform: existing.platform,
-            token: existing.token,
-          );
-        } catch (_) {
-          // Die Abmeldung des alten Tokens darf die neue Registrierung nicht blockieren.
-        }
-      }
-
-      // Während der Abfrage abgemeldet: das Gerät nicht mehr anmelden.
-      if (api.sessionEnded) return;
-      try {
-        await api.registerPushDevice(
-          platform: platform!,
-          token: token,
-          appVersion: appVersion,
-        );
-        // Währenddessen abgeschaltet oder abgemeldet: Diese Anmeldung kannte
-        // `unregisterOnLogout` noch nicht.
-        if (api.sessionEnded || !await store.readEnabled()) {
-          try {
-            await api.unregisterPushDevice(platform: platform, token: token);
-          } catch (_) {
-            // Lokal bleibt nichts gespeichert; das Token ist schon gelöscht.
-          }
-          return;
-        }
-        await store.writeRegistered(
-          PushRegistration(
-            platform: platform,
-            token: token,
-            serverKey: _serverKey,
-          ),
-        );
-      } on ApiException catch (error) {
-        if (error.statusCode == 401 ||
-            error.statusCode == 403 ||
-            error.statusCode == 404 ||
-            error.statusCode == 410) {
-          await store.clearRegistered();
-        }
-        if (error.isSessionInvalid) rethrow;
-      }
+      do {
+        _pending = false;
+        await _syncOnce(appVersion);
+      } while (_pending && !api.sessionEnded && await store.readEnabled());
     } finally {
+      _pending = false;
       _syncing = false;
+    }
+  }
+
+  Future<void> _syncOnce(String appVersion) async {
+    if (api.sessionEnded) return;
+    final enabled = await store.readEnabled();
+    if (!enabled) return;
+    final platform = provider.platform;
+    if (platform != 'ios' && platform != 'android') return;
+    if (await notificationsAllowed?.call() == false) {
+      // Erlaubnis entzogen: nichts mehr an Google oder Apple schicken.
+      if (await store.readRegistered() != null) await unregisterOnLogout();
+      return;
+    }
+    final token = (await provider.getToken())?.trim();
+    if (token == null || token.isEmpty) return;
+    // Währenddessen abgeschaltet oder abgemeldet.
+    if (api.sessionEnded || !await store.readEnabled()) return;
+
+    final existing = await store.readRegistered();
+    if (existing != null &&
+        await store.registeredRecently() &&
+        existing.serverKey == _serverKey &&
+        existing.platform == platform &&
+        existing.token == token) {
+      return;
+    }
+
+    if (existing != null &&
+        (existing.token != token || existing.platform != platform)) {
+      try {
+        await api.unregisterPushDevice(
+          platform: existing.platform,
+          token: existing.token,
+        );
+      } catch (_) {
+        // Die Abmeldung des alten Tokens darf die neue Registrierung nicht blockieren.
+      }
+    }
+
+    // Während der Abfrage abgemeldet: das Gerät nicht mehr anmelden.
+    if (api.sessionEnded) return;
+    try {
+      await api.registerPushDevice(
+        platform: platform!,
+        token: token,
+        appVersion: appVersion,
+      );
+      // Währenddessen abgeschaltet oder abgemeldet: Diese Anmeldung kannte
+      // `unregisterOnLogout` noch nicht.
+      if (api.sessionEnded || !await store.readEnabled()) {
+        try {
+          await api.unregisterPushDevice(platform: platform, token: token);
+        } catch (_) {
+          // Lokal bleibt nichts gespeichert; das Token ist schon gelöscht.
+        }
+        return;
+      }
+      await store.writeRegistered(
+        PushRegistration(
+          platform: platform,
+          token: token,
+          serverKey: _serverKey,
+        ),
+      );
+    } on ApiException catch (error) {
+      if (error.statusCode == 401 ||
+          error.statusCode == 403 ||
+          error.statusCode == 404 ||
+          error.statusCode == 410) {
+        await store.clearRegistered();
+      }
+      if (error.isSessionInvalid) rethrow;
     }
   }
 

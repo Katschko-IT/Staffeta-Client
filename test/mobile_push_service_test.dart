@@ -162,6 +162,85 @@ void main() {
       provider.dispose();
     });
 
+    test('Tokenwechsel während laufendem Abgleich holt genau einmal nach', () async {
+      final calls = <String>[];
+      final postStarted = Completer<void>();
+      final releasePost = Completer<void>();
+      final api = WachbuchApi(
+        baseUrl: 'https://wache.example.org',
+        token: 'tok-1',
+        client: MockClient((request) async {
+          final body = request.body;
+          final token = body.contains('fcm-1') ? 'fcm-1' : 'fcm-2';
+          calls.add('${request.method}:$token');
+          if (request.method == 'POST' && token == 'fcm-1') {
+            postStarted.complete();
+            await releasePost.future;
+          }
+          return http.Response(jsonEncode({'ok': true}), 201);
+        }),
+      );
+      final provider = _FakePushProvider(platform: 'android', token: 'fcm-1');
+      final service = MobilePushService(
+        api: api,
+        provider: provider,
+        store: MobilePushStore(),
+      );
+
+      final first = service.sync();
+      await postStarted.future;
+      provider.token = 'fcm-2';
+      final second = service.sync();
+      final third = service.sync();
+      releasePost.complete();
+      await Future.wait([first, second, third]);
+
+      expect(calls, ['POST:fcm-1', 'DELETE:fcm-1', 'POST:fcm-2']);
+      await service.sync();
+      expect(calls, ['POST:fcm-1', 'DELETE:fcm-1', 'POST:fcm-2']);
+      provider.dispose();
+    });
+
+    test('nach Abmeldung kein Nachlauf für vorgemerkten Abgleich', () async {
+      final calls = <String>[];
+      final postStarted = Completer<void>();
+      final releasePost = Completer<void>();
+      late final WachbuchApi api;
+      api = WachbuchApi(
+        baseUrl: 'https://wache.example.org',
+        token: 'tok-1',
+        client: MockClient((request) async {
+          final body = request.body;
+          final token = body.contains('fcm-1') ? 'fcm-1' : 'fcm-2';
+          calls.add('${request.method}:$token');
+          if (request.method == 'POST' && token == 'fcm-1') {
+            postStarted.complete();
+            await releasePost.future;
+          }
+          return http.Response(jsonEncode({'ok': true}), 201);
+        }),
+      );
+      final provider = _FakePushProvider(platform: 'android', token: 'fcm-1');
+      final service = MobilePushService(
+        api: api,
+        provider: provider,
+        store: MobilePushStore(),
+      );
+
+      final first = service.sync();
+      await postStarted.future;
+      provider.token = 'fcm-2';
+      final pending = service.sync();
+      api.endSession();
+      releasePost.complete();
+      await Future.wait([first, pending]);
+      await pumpEventQueue();
+
+      expect(provider.asked, 1);
+      expect(calls.where((call) => call.endsWith('fcm-2')), isEmpty);
+      provider.dispose();
+    });
+
     test('rotates token by unregistering old token before registering new one', () async {
       final calls = <String>[];
       final api = WachbuchApi(

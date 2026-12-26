@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.edit
@@ -30,6 +31,7 @@ import io.flutter.plugin.common.MethodChannel
 object Push {
     private const val CHANNEL = "de.katschko.staffeta/push"
     private const val EXTRA_URL = "url"
+    private const val EXTRA_IS_PUSH = "staffeta_push"
     private const val MAX_URL_LENGTH = 200
     private const val PREFS = "staffeta_push_native"
     private const val STATE = "state"
@@ -126,6 +128,7 @@ object Push {
     @Suppress("DEPRECATION")
     private fun deleteToken(app: Context, done: () -> Unit) {
         wanted = false
+        clearPushNotifications(app)
         val messaging = if (state(app) == OFF) null else messaging(app)
         if (messaging == null) return done()
         setState(app, DELETING)
@@ -160,13 +163,19 @@ object Push {
     private fun safeUrl(url: String?): String? =
         url?.takeIf { it.length <= MAX_URL_LENGTH && it.startsWith("/") && !it.startsWith("//") }
 
+    /** Im Zweifel Chat: nie Servertext für Pfade unter `/chat/` zeigen. */
+    private fun isChat(url: String?): Boolean {
+        val path = url?.substringBefore('?')?.substringBefore('#') ?: return false
+        return path == "/chat" || path.startsWith("/chat/")
+    }
+
     /** Meldung bei geöffneter App; im Hintergrund zeigt Firebase sie selbst an. */
     internal fun show(app: Context, message: RemoteMessage) {
         if (state(app) != ACTIVE) return
         val url = safeUrl(message.data[EXTRA_URL])
         if (url != null && url == openConversation) return
         // Chat: nie Text vom Server übernehmen, damit kein Inhalt erscheint.
-        val chat = url?.startsWith("/chat/") == true
+        val chat = isChat(url)
         val title = if (chat) app.getString(R.string.push_chat_title) else message.notification?.title
         val body = if (chat) app.getString(R.string.push_chat_body) else message.notification?.body
         if (title.isNullOrBlank()) return
@@ -193,9 +202,27 @@ object Push {
             .setContentText(body)
             .setContentIntent(tap)
             .setAutoCancel(true)
+            .addExtras(Bundle().apply { putBoolean(EXTRA_IS_PUSH, true) })
             .build()
         // Je Ziel höchstens eine Meldung.
         app.getSystemService(NotificationManager::class.java).notify(url, 0, notification)
+    }
+
+    /** Nur eigene Push-Meldungen entfernen; lokale Erinnerungen bleiben. */
+    private fun clearPushNotifications(app: Context) {
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val channelId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            app.getString(R.string.push_channel_id)
+        } else {
+            null
+        }
+        for (active in manager.activeNotifications) {
+            val notification = active.notification
+            val isPush = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                notification.channelId == channelId) ||
+                notification.extras?.getBoolean(EXTRA_IS_PUSH, false) == true
+            if (isPush) manager.cancel(active.tag, active.id)
+        }
     }
 
     private fun createChannel(app: Context) {

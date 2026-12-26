@@ -113,7 +113,7 @@ enum AppUpdatePhase {
   failed,
 }
 
-enum AppUpdateError { network, verification, aborted, install }
+enum AppUpdateError { network, verification, aborted, install, settings }
 
 class AppUpdateService extends ChangeNotifier {
   AppUpdateService({
@@ -157,6 +157,7 @@ class AppUpdateService extends ChangeNotifier {
   double? _progress;
   bool _checked = false;
   bool _disposed = false;
+  bool _downloadPageFailed = false;
 
   AppUpdatePhase get phase => _phase;
 
@@ -169,6 +170,9 @@ class AppUpdateService extends ChangeNotifier {
 
   /// Mindestens eine Prüfung war seit dem App-Start erfolgreich.
   bool get checked => _checked;
+
+  /// Der Browser ließ sich zuletzt nicht öffnen; die Adresse steht im Dialog.
+  bool get downloadPageFailed => _downloadPageFailed;
 
   bool get busy =>
       _phase == AppUpdatePhase.checking ||
@@ -276,9 +280,18 @@ class AppUpdateService extends ChangeNotifier {
 
   Future<void> openInstallSettings() async {
     try {
-      await _channel.invokeMethod<bool>('openInstallSettings');
+      final opened =
+          await _channel.invokeMethod<bool>('openInstallSettings') ?? false;
+      if (!opened) {
+        _fail(AppUpdateError.settings);
+        return;
+      }
     } on PlatformException {
-      _fail(AppUpdateError.install);
+      _fail(AppUpdateError.settings);
+      return;
+    } on MissingPluginException {
+      _fail(AppUpdateError.settings);
+      return;
     }
     if (_phase == AppUpdatePhase.permissionNeeded) _set(AppUpdatePhase.idle);
   }
@@ -292,7 +305,14 @@ class AppUpdateService extends ChangeNotifier {
     }
   }
 
-  Future<bool> openDownloadPage() => openServerPageExternally(downloadPage);
+  Future<bool> openDownloadPage() async {
+    final opened = await openServerPageExternally(downloadPage);
+    if (!_disposed && _downloadPageFailed == opened) {
+      _downloadPageFailed = !opened;
+      notifyListeners();
+    }
+    return opened;
+  }
 
   Future<void> _onNativeCall(MethodCall call) async {
     final args = call.arguments;
@@ -336,6 +356,7 @@ class AppUpdateService extends ChangeNotifier {
     if (_disposed) return;
     _phase = phase;
     if (phase != AppUpdatePhase.failed) _error = null;
+    _downloadPageFailed = false;
     notifyListeners();
   }
 

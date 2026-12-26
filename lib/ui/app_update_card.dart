@@ -33,6 +33,7 @@ class AppUpdateStatus extends StatelessWidget {
           AppUpdateError.network => l.appUpdateErrorNetwork,
           AppUpdateError.verification => l.appUpdateErrorVerify,
           AppUpdateError.aborted => l.appUpdateErrorAborted,
+          AppUpdateError.settings => l.appUpdateErrorSettings,
           _ => l.appUpdateErrorInstall,
         },
       AppUpdatePhase.idle => release != null
@@ -59,6 +60,15 @@ class AppUpdateStatus extends StatelessWidget {
           const SizedBox(height: WachbuchTokens.space2),
           LinearProgressIndicator(value: progress),
         ],
+        if (service.downloadPageFailed) ...[
+          const SizedBox(height: WachbuchTokens.space2),
+          Text(l.updateOpenFailedMessage),
+          const SizedBox(height: WachbuchTokens.space1),
+          SelectableText(
+            AppUpdateService.downloadPage.toString(),
+            key: const Key('app-update-download-address'),
+          ),
+        ],
         if (release != null &&
             release.notes.isNotEmpty &&
             service.phase == AppUpdatePhase.idle) ...[
@@ -70,17 +80,10 @@ class AppUpdateStatus extends StatelessWidget {
   }
 }
 
-/// Nennt die Adresse zum Abtippen, wenn sich kein Browser öffnen lässt.
-Future<void> _openDownloadPage(
-  BuildContext context,
-  AppUpdateService service,
-) async {
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  final message = AppLocalizations.of(context)!.updateOpenFailedMessage;
-  if (await service.openDownloadPage()) return;
-  messenger?.showSnackBar(
-    SnackBar(content: Text('$message ${AppUpdateService.downloadPage}')),
-  );
+/// Öffnet die Download-Seite; scheitert das, zeigt [AppUpdateStatus] die
+/// Adresse im Dialog bzw. in der Karte selbst an.
+Future<void> _openDownloadPage(AppUpdateService service) async {
+  await service.openDownloadPage();
 }
 
 /// Aktionen, die zum aktuellen Stand passen.
@@ -92,6 +95,11 @@ List<Widget> appUpdateActions(BuildContext context, AppUpdateService service) {
         key: const Key('app-update-settings'),
         onPressed: () => unawaited(service.openInstallSettings()),
         child: Text(l.appUpdateOpenSettings),
+      ),
+      TextButton(
+        key: const Key('app-update-browser'),
+        onPressed: () => unawaited(_openDownloadPage(service)),
+        child: Text(l.appUpdateBrowser),
       ),
     ];
   }
@@ -116,7 +124,7 @@ List<Widget> appUpdateActions(BuildContext context, AppUpdateService service) {
     if (service.phase == AppUpdatePhase.failed)
       TextButton(
         key: const Key('app-update-browser'),
-        onPressed: () => unawaited(_openDownloadPage(context, service)),
+        onPressed: () => unawaited(_openDownloadPage(service)),
         child: Text(l.appUpdateBrowser),
       ),
   ];

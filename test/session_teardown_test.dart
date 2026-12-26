@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -228,6 +229,62 @@ void main() {
     await tester.binding.setLocale('de', '');
     await tester.pumpAndSettle();
     expect(old.existsSync(), isFalse);
+  });
+
+  testWidgets('Wachenwechsel verwirft entschlüsselte Chat-Dateien', (tester) async {
+    _usePhone(tester);
+    final original = ChatMediaStore.instance;
+    final media = ChatMediaStore(
+      directory: Directory.systemTemp.createTempSync('wache-medien'),
+    );
+    ChatMediaStore.instance = media;
+    addTearDown(() {
+      ChatMediaStore.instance = original;
+      media.clear();
+    });
+    final meStarted = Completer<void>();
+    final meGate = Completer<void>();
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/v1/me/') {
+        if (!meStarted.isCompleted) meStarted.complete();
+        await meGate.future;
+        return http.Response(
+          jsonEncode(<String, dynamic>{
+            'ok': true,
+            'user': {'id': 1, 'username': 'ich'},
+            'membership': {
+              'role': 'member',
+              'station': {'id': 8, 'name': 'Neu', 'modules': <String, bool>{}},
+            },
+          }),
+          200,
+        );
+      }
+      return http.Response('{}', 404);
+    });
+    await tester.pumpWidget(WachbuchApp(
+      store: _MemorySessionStore(url: 'https://wache.example.org', token: 'wb_x'),
+      apiFactory: (baseUrl, {token, onUnauthorized}) =>
+          WachbuchApi(baseUrl: baseUrl, token: token, client: client),
+      reminderSchedulerFactory: () => _NoopScheduler(),
+    ));
+    await tester.binding.setLocale('de', '');
+    for (var i = 0; i < 20 && !meStarted.isCompleted; i++) {
+      await tester.pump(const Duration(milliseconds: 25));
+    }
+    expect(meStarted.isCompleted, isTrue);
+    final epoch = media.epoch;
+    final leftover = media.newFile()
+      ..writeAsStringSync('Video der alten Wache');
+    media.putImage('bild', Uint8List.fromList([1, 2, 3]), epoch: epoch);
+    expect(leftover.existsSync(), isTrue);
+
+    meGate.complete();
+    await tester.pumpAndSettle();
+
+    expect(leftover.existsSync(), isFalse);
+    expect(media.epoch, greaterThan(epoch));
+    expect(media.image('bild'), isNull);
   });
 
   testWidgets('Serverwechsel sperrt die entschlüsselte Chat-Identität', (tester) async {

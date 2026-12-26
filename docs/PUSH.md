@@ -143,7 +143,14 @@ PUSH_RELAY_TOKEN=<Token dieser Wache, ohne „wache-1:“>
    | geschlossen oder im Hintergrund | Meldung ohne Absender und Inhalt; Antippen öffnet die Unterhaltung, danach wie gewohnt entsperren |
    | offen, andere Seite | Meldung erscheint |
    | offen, genau diese Unterhaltung | keine Meldung |
-   | abgemeldet oder Schalter aus | keine Meldung |
+   | abgemeldet oder Schalter aus | keine Meldung; bereits angezeigte Push-Meldungen verschwinden, lokale Erinnerungen bleiben |
+
+   Abgemeldet oder mit ausgeschaltetem Schalter zeigt die App auch bei geöffneter
+   App keine Push-Meldung mehr an. Beim Start ohne gültige Anmeldung (abgelaufenes
+   Token, kein Server oder kein Token) entfernt sie eine gespeicherte
+   Push-Registrierung und löscht das Geräte-Token. Der Schalter
+   „Benachrichtigungen“ bleibt dabei erhalten; ohne gespeicherte Registrierung
+   werden Google oder Apple nicht gefragt.
 
 3. Kommt nichts an, der Reihe nach prüfen:
    - `docker compose logs push-worker` auf dem Wachenserver

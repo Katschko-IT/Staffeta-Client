@@ -18,6 +18,7 @@ import 'package:wachbuch_mobile/screens/login_screen.dart';
 import 'package:wachbuch_mobile/screens/notices_screen.dart';
 import 'package:wachbuch_mobile/screens/pinnwand_screen.dart';
 import 'package:wachbuch_mobile/screens/private_chats_screen.dart';
+import 'package:wachbuch_mobile/screens/server_setup_screen.dart';
 import 'package:wachbuch_mobile/services/crew_reminder_service.dart';
 import 'package:wachbuch_mobile/services/mobile_push_service.dart';
 import 'package:wachbuch_mobile/state/crypto_session.dart';
@@ -58,6 +59,14 @@ class _Push implements PushTokenProvider {
 
   @override
   Stream<String> get onNotificationUrl => taps.stream;
+}
+
+class _FailingDeletePush extends _Push {
+  @override
+  Future<void> deleteToken() async {
+    calls.add('deleteToken');
+    throw StateError('Löschen fehlgeschlagen');
+  }
 }
 
 class _Scheduler implements ReminderScheduler {
@@ -303,6 +312,106 @@ void main() {
     tester.widget<HomeShell>(find.byType(HomeShell)).onPasswordSent!();
     await tester.pumpAndSettle();
     expect(posts(), 2);
+  });
+
+  group('Start ohne gültige Anmeldung', () {
+    testWidgets('abgelaufenes Token leert Push-Registrierung und Geräte-Token',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'last_update_check': DateTime.now().toIso8601String(),
+        'staffeta_push_enabled': false,
+      });
+      final pushStore = MobilePushStore();
+      await pushStore.writeRegistered(
+        const PushRegistration(
+          platform: 'android',
+          token: 'geraet-alt',
+          serverKey: 'https://wache.example.org|1',
+        ),
+      );
+      final push = _Push();
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final store = SessionStore();
+      await store.writeServerUrl(_server);
+      await store.writeToken(
+        'tok-alt',
+        expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
+      );
+      await tester.pumpWidget(WachbuchApp(
+        store: store,
+        pushTokenProviderFactory: () => push,
+        apiFactory: (baseUrl, {token, onUnauthorized}) => WachbuchApi(
+          baseUrl: baseUrl,
+          token: token,
+          client: MockClient(_handle),
+          onUnauthorized: onUnauthorized,
+        ),
+      ));
+      await tester.binding.setLocale('de', '');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(await store.readToken(), isNull);
+      expect(push.calls, ['deleteToken']);
+      expect(await pushStore.readRegistered(), isNull);
+      expect(await pushStore.readEnabled(), isFalse);
+    });
+
+    testWidgets('erste Installation fordert kein Geräte-Token an',
+        (tester) async {
+      final push = _Push();
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(WachbuchApp(
+        store: SessionStore(),
+        pushTokenProviderFactory: () => push,
+      ));
+      await tester.binding.setLocale('de', '');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ServerSetupScreen), findsOneWidget);
+      expect(push.calls, isEmpty);
+    });
+
+    testWidgets('fehlgeschlagenes Löschen des Geräte-Tokens bricht Start nicht ab',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'last_update_check': DateTime.now().toIso8601String(),
+      });
+      final pushStore = MobilePushStore();
+      await pushStore.writeRegistered(
+        const PushRegistration(
+          platform: 'ios',
+          token: 'apns-alt',
+          serverKey: 'https://wache.example.org|1',
+        ),
+      );
+      final push = _FailingDeletePush();
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final store = SessionStore();
+      await store.writeServerUrl(_server);
+      await store.writeToken(
+        'tok-alt',
+        expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
+      );
+      await tester.pumpWidget(WachbuchApp(
+        store: store,
+        pushTokenProviderFactory: () => push,
+      ));
+      await tester.binding.setLocale('de', '');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(await store.readToken(), isNull);
+      expect(push.calls, ['deleteToken']);
+      expect(await pushStore.readRegistered(), isNull);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('Erlaubnis und Schalter', () {
