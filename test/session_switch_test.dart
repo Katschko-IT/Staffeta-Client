@@ -251,7 +251,7 @@ void main() {
     });
     PackageInfo.setMockInitialValues(
       appName: 'Staffeta',
-      packageName: 'de.wachbuch.mobile',
+      packageName: 'de.katschko.staffeta',
       version: '1.0.0',
       buildNumber: '1',
       buildSignature: '',

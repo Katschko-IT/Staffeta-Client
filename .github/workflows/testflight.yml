@@ -153,9 +153,9 @@ jobs:
           PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print Name' "$RUNNER_TEMP/profile.plist")
           PROFILE_APP_ID=$(/usr/libexec/PlistBuddy -c 'Print Entitlements:application-identifier' "$RUNNER_TEMP/profile.plist")
           case "$PROFILE_APP_ID" in
-            *.de.wachbuch.wachbuchMobile) ;;
+            *.de.katschko.staffeta) ;;
             *)
-              echo "Provisioning profile does not match de.wachbuch.wachbuchMobile" >&2
+              echo "Provisioning profile does not match de.katschko.staffeta" >&2
               exit 1
               ;;
           esac
@@ -194,7 +194,7 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CODE_SIGN_STYLE=Manual \
             PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
-            PRODUCT_BUNDLE_IDENTIFIER=de.wachbuch.wachbuchMobile \
+            PRODUCT_BUNDLE_IDENTIFIER=de.katschko.staffeta \
             MARKETING_VERSION="$RELEASE_BUILD_NAME" \
             CURRENT_PROJECT_VERSION="$RELEASE_BUILD_NUMBER" \
             FLUTTER_BUILD_NAME="$RELEASE_BUILD_NAME" \
@@ -210,7 +210,7 @@ jobs:
           bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
           version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
           build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")
-          test "$bundle_id" = "de.wachbuch.wachbuchMobile"
+          test "$bundle_id" = "de.katschko.staffeta"
           test "$version" = "$RELEASE_BUILD_NAME"
           test "$build" = "$RELEASE_BUILD_NUMBER"
           # Der Chat bringt eigene Ende-zu-Ende-Verschlüsselung mit: Die Angabe "false" wäre falsch.
@@ -238,7 +238,7 @@ jobs:
             -c "Add :teamID string $APPLE_TEAM_ID" \
             "$RUNNER_TEMP/ExportOptions.plist"
           /usr/libexec/PlistBuddy \
-            -c "Add :provisioningProfiles:de.wachbuch.wachbuchMobile string $PROFILE_NAME" \
+            -c "Add :provisioningProfiles:de.katschko.staffeta string $PROFILE_NAME" \
             "$RUNNER_TEMP/ExportOptions.plist"
 
           xcodebuild -exportArchive \

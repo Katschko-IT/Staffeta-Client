@@ -52,7 +52,7 @@ void main() {
   setUp(() {
     PackageInfo.setMockInitialValues(
       appName: 'wachbuch',
-      packageName: 'de.wachbuch.mobile',
+      packageName: 'de.katschko.staffeta',
       version: '1.0.0',
       buildNumber: '12',
       buildSignature: '',
@@ -172,7 +172,7 @@ void main() {
       ).checkForUpdates();
       PackageInfo.setMockInitialValues(
         appName: 'wachbuch',
-        packageName: 'de.wachbuch.mobile',
+        packageName: 'de.katschko.staffeta',
         version: '9.9.9',
         buildNumber: '99',
         buildSignature: '',

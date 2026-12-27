@@ -19,7 +19,7 @@ test -x "$apkanalyzer"
 fail() { echo "::error::$apk: $1" >&2; exit 1; }
 
 app_id=$("$apkanalyzer" manifest application-id "$apk")
-[ "$app_id" = de.wachbuch.mobile ] || fail "Paket-ID ist $app_id"
+[ "$app_id" = de.katschko.staffeta ] || fail "Paket-ID ist $app_id"
 [ "$("$apkanalyzer" manifest debuggable "$apk")" = false ] || fail "ist debuggable"
 [ "$("$apkanalyzer" manifest min-sdk "$apk")" = 24 ] || fail "minSdk ist nicht 24"
 [ "$("$apkanalyzer" manifest target-sdk "$apk")" -ge 36 ] || fail "targetSdk ist kleiner als 36"

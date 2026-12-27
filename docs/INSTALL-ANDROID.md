@@ -10,9 +10,9 @@ Für die öffentliche Google-Play-Freigabe gilt zusätzlich
 
 | Variante | Paket-ID | Anzeige | Verwendung |
 | --- | --- | --- | --- |
-| Internal | `de.wachbuch.mobile.internal` | Staffeta Internal | Entwicklung, CI und kontrolliertes Sideloading |
-| Direct | `de.wachbuch.mobile` | Staffeta | Download von app.katschko.de mit eigener Update-Funktion ([`UPDATES.md`](UPDATES.md)) |
-| Production | `de.wachbuch.mobile` | Staffeta | Google Play, ohne eigene Update-Funktion |
+| Internal | `de.katschko.staffeta.internal` | Staffeta Internal | Entwicklung, CI und kontrolliertes Sideloading |
+| Direct | `de.katschko.staffeta` | Staffeta | Download von app.katschko.de mit eigener Update-Funktion ([`UPDATES.md`](UPDATES.md)) |
+| Production | `de.katschko.staffeta` | Staffeta | Google Play, ohne eigene Update-Funktion |
 
 Direct und Production haben dieselbe Paket-ID und müssen mit demselben Schlüssel
 signiert sein. Auf einem Handy ist immer nur eine der beiden installiert.

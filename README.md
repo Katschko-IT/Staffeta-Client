@@ -106,7 +106,7 @@ flutter build ios --simulator --debug
 
 ## Android Internal
 
-Die interne Variante besitzt die separate Paket-ID `de.wachbuch.mobile.internal` und kann parallel zur Produktions-App installiert werden:
+Die interne Variante besitzt die separate Paket-ID `de.katschko.staffeta.internal` und kann parallel zur Produktions-App installiert werden:
 
 ```bash
 ./scripts/build-apk.sh
