@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   upload:
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: macos-26
     timeout-minutes: 60
     environment: testflight
     env:
