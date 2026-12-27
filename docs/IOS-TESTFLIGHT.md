@@ -126,6 +126,7 @@ App-Privacy-Angaben müssen den tatsächlichen Build und den echten Serverbetrie
 - ungefährer Standort nur lokal für Sonnenaufgang/-untergang.
 
 Apple verlangt für Required-Reason-APIs und bestimmte SDKs korrekte Privacy-Manifeste. CI validiert die im finalen Bundle enthaltenen Manifeste; zusätzlich bleibt die Verarbeitung des hochgeladenen Builds in App Store Connect das verbindliche Store-Gate.
+Die App selbst bringt dafür `ios/Runner/PrivacyInfo.xcprivacy` mit: `UserDefaults` für den rein lokalen Push-Zustand (`staffeta_push_state`) mit Grund `CA92.1`, kein Tracking, und `NSPrivacyCollectedDataTypes` ist bewusst nicht gesetzt.
 
 ## Usage Descriptions
 
