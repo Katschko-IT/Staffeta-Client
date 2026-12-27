@@ -271,7 +271,7 @@
   "setupAddressRequired": "Adresse eingeben",
   "setupAddressInvalid": "Ungültige Adresse",
   "setupConfirm": "Bestätigen",
-  "setupFooter": "Play-Store-Client: Verbindung nur zu deinem selbst gehosteten Server. Produktion: HTTPS erforderlich.",
+  "setupFooter": "Verbindung nur zu deinem selbst gehosteten Server. HTTPS erforderlich.",
   "setupDemoButton": "Demo-Modus ausprobieren",
   "setupDemoTitle": "Demo-Modus wählen",
   "setupDemoSubtitle": "Lokale Musterdaten ohne Server — für Rettungsdienst, Feuerwehr, FFW oder Polizei.",

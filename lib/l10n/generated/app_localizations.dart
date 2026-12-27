@@ -1541,7 +1541,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupFooter.
   ///
   /// In de, this message translates to:
-  /// **'Play-Store-Client: Verbindung nur zu deinem selbst gehosteten Server. Produktion: HTTPS erforderlich.'**
+  /// **'Verbindung nur zu deinem selbst gehosteten Server. HTTPS erforderlich.'**
   String get setupFooter;
 
   /// No description provided for @setupDemoButton.
