@@ -794,7 +794,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupFooter =>
-      'Play Store client: connects only to your self-hosted server. Production: HTTPS required.';
+      'Connects only to your self-hosted server. HTTPS required.';
 
   @override
   String get setupDemoButton => 'Try demo mode';
