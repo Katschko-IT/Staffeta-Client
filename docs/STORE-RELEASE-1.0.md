@@ -9,8 +9,8 @@ Dieses Dokument trennt automatisch prüfbare Release-Gates von Schritten, die zw
 
 | Plattform | Produktions-ID | Store-Artefakt |
 | --- | --- | --- |
-| Android | `de.wachbuch.mobile` | signiertes Android App Bundle (`.aab`) |
-| iOS/iPadOS | `de.wachbuch.wachbuchMobile` | signierte App-Store-IPA / App-Store-Connect-Build |
+| Android | `de.katschko.staffeta` | signiertes Android App Bundle (`.aab`) |
+| iOS/iPadOS | `de.katschko.staffeta` | signierte App-Store-IPA / App-Store-Connect-Build |
 
 Diese IDs nach der ersten Store-Anlage **nicht mehr ändern**.
 
@@ -105,7 +105,7 @@ Eine eigene Domain kann diese URLs später ersetzen; die Store-Angaben und die I
 Vor dem ersten Upload:
 
 - [ ] Apple Developer Program aktiv.
-- [ ] Explicit App ID `de.wachbuch.wachbuchMobile` angelegt.
+- [ ] Explicit App ID `de.katschko.staffeta` angelegt.
 - [ ] App in App Store Connect mit derselben Bundle-ID angelegt.
 - [ ] Distribution-Zertifikat und App-Store-Provisioning-Profile erzeugt.
 - [ ] App Store Connect API Key mit minimal notwendigen Rechten erzeugt.
@@ -135,7 +135,7 @@ Vor dem ersten Upload:
 
 - [ ] Passenden Kontotyp **Personal** oder **Organization** bewusst wählen; Organisationskonten benötigen unter anderem die hierfür geforderten Organisations-/D-U-N-S-Angaben.
 - [ ] Entwicklerprofil, Identität und Kontaktangaben vollständig verifiziert; Angaben müssen mit Zahlungsprofil/Nachweisen übereinstimmen.
-- [ ] Paketname `de.wachbuch.mobile` im verifizierten Entwicklerkonto registriert und App damit angelegt.
+- [ ] Paketname `de.katschko.staffeta` im verifizierten Entwicklerkonto registriert und App damit angelegt.
 - [ ] Play App Signing aktiviert.
 - [ ] GitHub Environment `google-play` mit Required Reviewer konfigurieren.
 - [ ] Upload-Key-Secrets eintragen.

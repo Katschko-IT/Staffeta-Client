@@ -2,6 +2,10 @@
 
 Alle wesentlichen Änderungen an Wachwerk Mobile werden hier dokumentiert.
 
+## Unveröffentlicht
+
+Neue App-Kennung `de.katschko.staffeta` für Android und iOS (intern: `de.katschko.staffeta.internal`). Installierte Android-Versionen lassen sich nicht darauf aktualisieren: neu installieren und neu anmelden.
+
 ## 1.4.0 – 2026-12-25
 
 Der Chat ist schneller und bequemer: eine Liste, Antworten, Löschen, Melden und Blockieren.

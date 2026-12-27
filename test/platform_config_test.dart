@@ -27,7 +27,7 @@ void main() {
       contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
     );
 
-    expect(gradle, contains('applicationId = "de.wachbuch.mobile"'));
+    expect(gradle, contains('applicationId = "de.katschko.staffeta"'));
     expect(
       gradle,
       contains('manifestPlaceholders["appScheme"] = "wachbuch"'),
@@ -268,7 +268,7 @@ void main() {
     expect(plist, isNot(contains('ITSAppUsesNonExemptEncryption')));
     expect(
       project,
-      contains('PRODUCT_BUNDLE_IDENTIFIER = de.wachbuch.wachbuchMobile;'),
+      contains('PRODUCT_BUNDLE_IDENTIFIER = de.katschko.staffeta;'),
     );
   });
 
@@ -308,7 +308,7 @@ void main() {
     expect(testflight, contains('xcrun altool --validate-app'));
     expect(testflight, contains('-workspace ios/Runner.xcworkspace'));
     expect(testflight, contains('git diff --exit-code -- pubspec.lock'));
-    expect(testflight, contains('de.wachbuch.wachbuchMobile'));
+    expect(testflight, contains('de.katschko.staffeta'));
     expect(iosCi, contains('Xcode 26 or later'));
 
     for (final path in [

@@ -20,8 +20,8 @@ Ab dem 31. August 2026 müssen neue Apps und Updates Android 16 beziehungsweise 
 
 | Variante | Paket-ID | Name | Signierung | Zweck |
 | --- | --- | --- | --- | --- |
-| `internal` | `de.wachbuch.mobile.internal` | Staffeta Internal | Android-Debug-Key | CI, Entwicklung und kontrolliertes Sideloading |
-| `production` | `de.wachbuch.mobile` | Staffeta | eigener Upload-Key | Google Play und produktive APK-Verteilung |
+| `internal` | `de.katschko.staffeta.internal` | Staffeta Internal | Android-Debug-Key | CI, Entwicklung und kontrolliertes Sideloading |
+| `production` | `de.katschko.staffeta` | Staffeta | eigener Upload-Key | Google Play und produktive APK-Verteilung |
 
 Die interne Variante ist bewusst als eigene App installierbar und verwendet das separate URI-Schema `wachbuch-internal://`.
 
@@ -171,7 +171,7 @@ Texte, Positionierung und Screenshotplan liegen in [`STORE-METADATA.md`](STORE-M
 
 Für 1.4 (`1.4.0+16`), 1.3 (`1.3.0+15`) und 1.2 (`1.2.0+14`) gilt [`STORE-RELEASE-1.2.md`](STORE-RELEASE-1.2.md), für 1.1 (`1.1.0+13`) galt [`STORE-RELEASE-1.1.md`](STORE-RELEASE-1.1.md): interner Test → geschlossener Test → gestaffelte Produktion. Die folgende Liste beschreibt die Ersteinrichtung mit 1.0.
 
-1. App `de.wachbuch.mobile` in Play Console anlegen.
+1. App `de.katschko.staffeta` in Play Console anlegen.
 2. Play App Signing aktivieren.
 3. GitHub **Android Signed Release** auf `main` für `1.0.0+12` ausführen.
 4. Signiertes AAB in den internen Test-Track laden.

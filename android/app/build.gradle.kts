@@ -81,7 +81,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "de.wachbuch.mobile"
+        applicationId = "de.katschko.staffeta"
         minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

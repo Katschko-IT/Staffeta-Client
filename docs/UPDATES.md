@@ -71,7 +71,7 @@ lassen. Sonst lassen sich Play-App und Web-App nicht gegenseitig aktualisieren.
 - Adresse der APK: nur HTTPS, nur `app.katschko.de`, nur `/download/staffeta/`,
   höchstens 150 MB, keine Weiterleitung
 - SHA-256 der Datei wie in `version.json`
-- Paket-ID `de.wachbuch.mobile` und höhere Buildnummer als die installierte App
+- Paket-ID `de.katschko.staffeta` und höhere Buildnummer als die installierte App
 - Signaturzertifikat gleich dem der installierten App
 
 Danach fragt Android selbst nach. Ohne Zustimmung wird nichts installiert. Beim

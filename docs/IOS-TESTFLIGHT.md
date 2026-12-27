@@ -2,14 +2,14 @@
 
 Stand: 10. August 2026
 
-Der Flutter-Client verwendet die Bundle-ID `de.wachbuch.wachbuchMobile`. Seit 28. April 2026 müssen App-Store-Connect-Uploads mit **Xcode 26 oder neuer** und einem **iOS-26-SDK oder neuer** gebaut werden. Sowohl `iOS CI` als auch der TestFlight-Workflow prüfen diese Mindestversionen explizit.
+Der Flutter-Client verwendet die Bundle-ID `de.katschko.staffeta`. Seit 28. April 2026 müssen App-Store-Connect-Uploads mit **Xcode 26 oder neuer** und einem **iOS-26-SDK oder neuer** gebaut werden. Sowohl `iOS CI` als auch der TestFlight-Workflow prüfen diese Mindestversionen explizit.
 
 Der verbindliche Abnahmeplan liegt in [`STORE-RELEASE-1.0.md`](STORE-RELEASE-1.0.md). Für das Upgrade bestehender Installationen gilt zusätzlich [`SECURE-STORAGE-MIGRATION-1.0.md`](SECURE-STORAGE-MIGRATION-1.0.md).
 
 ## Voraussetzungen
 
 - Apple Developer Program aktiv
-- Explicit App ID `de.wachbuch.wachbuchMobile`
+- Explicit App ID `de.katschko.staffeta`
 - App-Eintrag in App Store Connect mit derselben Bundle-ID
 - iOS Distribution-Zertifikat
 - App-Store-Provisioning-Profile mit **Push Notifications** ([PUSH.md](PUSH.md)); ohne scheitert der signierte Build
@@ -78,7 +78,7 @@ Standardmäßig werden `1.4.0` und Build `16` vorgeschlagen (Freigabeplan: [`STO
 2. verlangt exakte Übereinstimmung mit `version: 1.4.0+16` in `pubspec.yaml`,
 3. prüft Xcode/iOS-SDK,
 4. validiert alle benötigten Secrets,
-5. prüft, dass das Provisioning Profile zu `de.wachbuch.wachbuchMobile` gehört,
+5. prüft, dass das Provisioning Profile zu `de.katschko.staffeta` gehört,
 6. führt L10n, Analyze und die vollständigen Flutter-Tests aus,
 7. archiviert signiert,
 8. verifiziert archivierte Bundle-ID, Version, Build und Export-Compliance-Flag,

@@ -138,7 +138,7 @@ jobs:
             debuggable=$($APKANALYZER manifest debuggable "$apk")
             min_sdk=$($APKANALYZER manifest min-sdk "$apk")
             target_sdk=$($APKANALYZER manifest target-sdk "$apk")
-            test "$app_id" = "de.wachbuch.mobile.internal"
+            test "$app_id" = "de.katschko.staffeta.internal"
             test "$debuggable" = "false"
             test "$min_sdk" = "24"
             test "$target_sdk" -ge 36

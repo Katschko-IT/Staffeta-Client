@@ -63,7 +63,7 @@ jobs:
           set -euo pipefail
           APP=build/ios/iphoneos/Runner.app
           test -d "$APP"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "de.wachbuch.wachbuchMobile"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "de.katschko.staffeta"
           # Der Chat bringt eigene Ende-zu-Ende-Verschlüsselung mit: Die Angabe "false" wäre falsch.
           # Ohne den Schlüssel fragt App Store Connect bei jedem Upload (docs/IOS-TESTFLIGHT.md).
           if /usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$APP/Info.plist" >/dev/null 2>&1; then

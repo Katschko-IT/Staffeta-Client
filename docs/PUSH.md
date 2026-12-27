@@ -30,7 +30,7 @@ Geheime Werte nie committen, nie in die App und nie in GitHub-Variablen eintrage
 
 1. In der [Firebase-Konsole](https://console.firebase.google.com/) ein Projekt anlegen
    und **Google Analytics dabei abschalten**.
-2. Eine Android-App mit dem Paketnamen `de.wachbuch.mobile` hinzufügen. Er gilt für
+2. Eine Android-App mit dem Paketnamen `de.katschko.staffeta` hinzufügen. Er gilt für
    Google Play und für die APK von app.katschko.de. Die angebotene
    `google-services.json` und die Gradle-Schritte überspringen.
 3. In den Projekteinstellungen die vier Werte ablesen:
@@ -62,7 +62,7 @@ dieselben Namen als Umgebungsvariablen oder als Gradle-Eigenschaften in
 ## 3. APNs-Schlüssel (iOS)
 
 1. Im [Apple-Developer-Konto](https://developer.apple.com/account/resources) bei der
-   App-ID `de.wachbuch.wachbuchMobile` die Fähigkeit **Push Notifications** einschalten.
+   App-ID `de.katschko.staffeta` die Fähigkeit **Push Notifications** einschalten.
 2. **Das App-Store-Profil danach neu erzeugen** und das Secret
    `IOS_PROVISIONING_PROFILE_BASE64` ersetzen ([IOS-TESTFLIGHT.md](IOS-TESTFLIGHT.md)).
    Mit dem alten Profil scheitert der signierte Build, weil `Runner.entitlements` jetzt
@@ -105,7 +105,7 @@ Adressen ab, die auf ein privates Netz zeigen.
    FCM_SERVICE_ACCOUNT_FILE=/run/secrets/fcm.json
    APNS_KEY_ID=<Key-ID>
    APNS_TEAM_ID=<Team-ID>
-   APNS_BUNDLE_ID=de.wachbuch.wachbuchMobile
+   APNS_BUNDLE_ID=de.katschko.staffeta
    APNS_PRIVATE_KEY_FILE=/run/secrets/apns.p8
    APNS_USE_SANDBOX=false
    ```
