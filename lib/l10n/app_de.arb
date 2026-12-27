@@ -730,6 +730,7 @@
   "appUpdateErrorVerify": "Die Datei hat die Sicherheitspr\u00fcfung nicht bestanden und wurde gel\u00f6scht.",
   "appUpdateErrorAborted": "Die Installation wurde abgebrochen.",
   "appUpdateErrorInstall": "Die Installation ist fehlgeschlagen.",
+  "appUpdateErrorSettings": "Die Einstellungen ließen sich nicht öffnen. Lade die App stattdessen im Browser herunter.",
   "chatPendingWaiting": "Wartet auf Verbindung",
   "chatPendingSending": "Wird gesendet …",
   "chatPendingSent": "Gesendet",

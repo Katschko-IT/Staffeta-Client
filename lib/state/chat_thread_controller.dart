@@ -170,6 +170,7 @@ class ChatThreadController extends ChangeNotifier {
 
   String? _cursor;
   int _readId = 0;
+  String? _namespace;
 
   /// Der Verlauf stammt vom Gerät: Er wurde nur gespeichert, wenn die
   /// Beteiligten damals geprüft und gemerkt waren.
@@ -216,6 +217,8 @@ class ChatThreadController extends ChangeNotifier {
     _data = null;
     _keyCheck = null;
     _cursor = null;
+    _readId = 0;
+    _namespace = null;
     _restored = false;
     _hasMore = false;
     _loadedOlder = false;
@@ -268,6 +271,10 @@ class ChatThreadController extends ChangeNotifier {
     if (_disposed || privateJwk == null || namespace == null || _data != null) return;
     final stored = ChatHistoryStore(namespace).read(room.scope);
     if (stored == null) return;
+    if (namespace != _namespace) {
+      _namespace = namespace;
+      _readId = 0;
+    }
     _messages =
         ChatDisplayMessage.decryptAll(stored.messages, privateJwk, _messages);
     _hasMore = stored.hasMore;
@@ -293,7 +300,8 @@ class ChatThreadController extends ChangeNotifier {
           passphrase,
           kdf: E2ee.newKdf(bundle),
         );
-        if (_disposed) return null;
+        // Abgemeldet oder Seite weg: nichts mehr registrieren.
+        if (_disposed || api.sessionEnded) return null;
         await api.registerChatIdentity(
           publicJwk: identity.publicJwk,
           wrappedPrivateJwk: identity.wrappedPrivateJwk,
@@ -306,9 +314,11 @@ class ChatThreadController extends ChangeNotifier {
 
   Future<bool> unlock(String passphrase) async {
     Map<String, dynamic>? opened;
+    var names = const <String>[];
     final unlocked = await _withKey(() async {
       final bundle = opened = await _configuredBundle();
       if (bundle == null) return null;
+      names = await ownNames();
       return E2ee.unlockIdentityInBackground(
         wrappedPrivateJwk: bundle['wrapped_private_jwk'] as String,
         kdfSalt: bundle['kdf_salt'] as String,
@@ -316,7 +326,7 @@ class ChatThreadController extends ChangeNotifier {
         passphrase: passphrase,
         kdf: bundle['kdf']?.toString(),
       );
-    }, weak: () => passphraseProblem(passphrase) != null);
+    }, weak: () => passphraseProblem(passphrase, names) != null);
     if (unlocked) unawaited(_upgradeKdf(opened!, passphrase));
     return unlocked;
   }
@@ -556,6 +566,11 @@ class ChatThreadController extends ChangeNotifier {
     // Währenddessen verlassen oder gesperrt: nichts mehr entschlüsseln.
     final privateJwk = session.privateJwk;
     if (_disposed || privateJwk == null) return;
+    final namespace = chatStorageNamespace(api);
+    if (namespace != _namespace) {
+      _namespace = namespace;
+      _readId = 0;
+    }
     _ownFingerprint ??= ownFingerprintFromPrivate(privateJwk);
     _data = data;
     _keyCheck = check;
@@ -567,7 +582,6 @@ class ChatThreadController extends ChangeNotifier {
     _openRest(privateJwk);
     outbox.forget(room, sent, data.page.messages);
     _notify();
-    final namespace = chatStorageNamespace(api);
     if (check != null && namespace != null) {
       ChatHistoryStore(namespace).write(room.scope, data.page);
     }

@@ -30,6 +30,7 @@ void main() {
   late List<MethodCall> calls;
   late List<http.BaseRequest> requests;
   late bool canInstall;
+  late bool installSettingsOpened;
   late DateTime now;
 
   AppUpdateService service({
@@ -60,10 +61,15 @@ void main() {
     calls = [];
     requests = [];
     canInstall = true;
+    installSettingsOpened = true;
     now = DateTime(2026, 12, 24, 9);
     messenger.setMockMethodCallHandler(_channel, (call) async {
       calls.add(call);
-      return call.method == 'canInstall' ? canInstall : null;
+      return switch (call.method) {
+        'canInstall' => canInstall,
+        'openInstallSettings' => installSettingsOpened,
+        _ => null,
+      };
     });
   });
 
@@ -230,6 +236,86 @@ void main() {
     expect(find.byKey(const Key('app-update-install')), findsOneWidget);
     expect(find.byKey(const Key('app-update-required-close')), findsNothing);
     expect(canPop(), isFalse);
+  });
+
+  testWidgets('Pflicht-Dialog: gescheiterte Einstellungen und Browser-Weg',
+      (tester) async {
+    canInstall = false;
+    installSettingsOpened = false;
+    final update = service();
+    addTearDown(update.dispose);
+    await update.check();
+    await update.install();
+    expect(update.phase, AppUpdatePhase.permissionNeeded);
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('de'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: AppUpdateRequiredDialog(service: update),
+    ));
+    bool canPop() => tester
+        .widget<PopScope>(find.descendant(
+          of: find.byType(AppUpdateRequiredDialog),
+          matching: find.byType(PopScope),
+        ))
+        .canPop;
+
+    expect(canPop(), isFalse);
+    expect(find.byKey(const Key('app-update-browser')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('app-update-settings')));
+    await tester.pumpAndSettle();
+
+    expect(update.phase, AppUpdatePhase.failed);
+    expect(
+      find.text(
+        'Die Einstellungen ließen sich nicht öffnen. '
+        'Lade die App stattdessen im Browser herunter.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('app-update-browser')), findsOneWidget);
+    expect(canPop(), isFalse);
+  });
+
+  testWidgets('Hinweis bei nicht geöffnetem Browser steht im Dialog',
+      (tester) async {
+    final update = service();
+    addTearDown(update.dispose);
+    await update.check();
+    await update.install();
+    await native({'state': 'error', 'code': 'network'});
+    expect(update.phase, AppUpdatePhase.failed);
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('de'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: AppUpdateDialog(service: update, release: update.available!),
+    ));
+    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(launcher, (_) async => false);
+    addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
+    await tester.tap(find.byKey(const Key('app-update-browser')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.textContaining('https://app.katschko.de/staffeta/'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.textContaining(
+          'Öffne diese Adresse selbst im Browser:',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   testWidgets('Karte und Dialog zeigen Angebot, Fehler und „Später“',

@@ -682,6 +682,7 @@
   "appUpdateErrorVerify": "The file did not pass the security check and was deleted.",
   "appUpdateErrorAborted": "The installation was cancelled.",
   "appUpdateErrorInstall": "The installation failed.",
+  "appUpdateErrorSettings": "The settings could not be opened. Download the app in the browser instead.",
   "chatPendingWaiting": "Waiting for connection",
   "chatPendingSending": "Sending …",
   "chatPendingSent": "Sent",

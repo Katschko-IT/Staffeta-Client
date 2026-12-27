@@ -74,6 +74,7 @@ class ChatPlusServer {
   /// Schlüssel je Person; 1 ist man selbst.
   final keys = <int, Map<String, dynamic>>{1: ownPublicJwk, 2: alexJwk};
   final messages = <Map<String, dynamic>>[];
+  final _messageIds = <int>{};
   final _byClientId = <String, int>{};
   final requests = <String>[];
   final sent = <Map<String, dynamic>>[];
@@ -99,7 +100,7 @@ class ChatPlusServer {
       );
 
   /// Nachricht von Alex, lesbar für einen selbst.
-  int receive(String text, {int? replyTo}) => _store(
+  int receive(String text, {int? replyTo, int? id}) => _store(
         {
           ...E2ee.encryptForRecipients(text, [
             {'user_id': 1, 'public_jwk': ownPublicJwk},
@@ -107,12 +108,15 @@ class ChatPlusServer {
           'reply_to': replyTo,
         },
         author: 2,
+        id: id,
       );
 
-  int _store(Map<String, dynamic> payload, {required int author}) {
-    final id = _next++;
+  int _store(Map<String, dynamic> payload, {required int author, int? id}) {
+    final assigned = id ?? _next++;
+    if (assigned >= _next) _next = assigned + 1;
+    _messageIds.add(assigned);
     messages.add({
-      'id': id,
+      'id': assigned,
       'author_id': author,
       'author_name': author == 1 ? 'Ich' : 'Alex',
       'is_own': author == 1,
@@ -123,7 +127,7 @@ class ChatPlusServer {
       'wrap': (payload['key_wraps'] as Map)['1'],
       'reply_to': payload['reply_to'],
     });
-    return id;
+    return assigned;
   }
 
   Future<http.Response> _answer(http.Request request) async {
@@ -223,7 +227,17 @@ class ChatPlusServer {
       }
       return json({'ok': true, 'id': id}, 201);
     }
-    final before = int.tryParse(request.url.queryParameters['before'] ?? '');
+    final beforeRaw = request.url.queryParameters['before'];
+    final before = beforeRaw == null ? null : int.tryParse(beforeRaw);
+    if (beforeRaw != null &&
+        (before == null ||
+            (!_messageIds.contains(before) &&
+                !messages.any((message) => message['id'] == before)))) {
+      return json({
+        'ok': false,
+        'error': {'message': 'Nachricht nicht gefunden.'},
+      }, 404);
+    }
     final older = [
       for (final m in messages)
         if (before == null || (m['id'] as int) < before) m,

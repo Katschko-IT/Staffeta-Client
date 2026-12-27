@@ -2267,6 +2267,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get appUpdateErrorInstall => 'Die Installation ist fehlgeschlagen.';
 
   @override
+  String get appUpdateErrorSettings =>
+      'Die Einstellungen ließen sich nicht öffnen. Lade die App stattdessen im Browser herunter.';
+
+  @override
   String get chatPendingWaiting => 'Wartet auf Verbindung';
 
   @override

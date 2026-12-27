@@ -228,9 +228,12 @@ class ChatOutbox extends ChangeNotifier {
     if (own == null || _namespace == null || api.sessionEnded) {
       throw const E2eeException('Chat ist gesperrt.');
     }
-    final sealed = E2ee.encryptForRecipients(text, [
+    final sealed = await E2ee.encryptForRecipientsOffUi(text, [
       {'user_id': 0, 'public_jwk': own},
     ]);
+    if (api.sessionEnded || !session.isUnlocked) {
+      throw const E2eeException('Chat ist gesperrt.');
+    }
     final item = PendingChatMessage._(
       clientId: _uuid(),
       room: room,
@@ -390,8 +393,9 @@ class ChatOutbox extends ChangeNotifier {
             if (error.statusCode != 422) rethrow;
             if (fresh) {
               final target = item.replyTo;
-              item.replyRefused = target != null &&
-                  !data.page.messages.any((message) => message.id == target);
+              if (target != null) {
+                item.replyRefused = await _replyRefused(item.room, data.page, target);
+              }
               rethrow;
             }
             data = null;
@@ -430,6 +434,30 @@ class ChatOutbox extends ChangeNotifier {
   void _set(PendingChatMessage item, PendingState state) {
     item.state = state;
     notifyListeners();
+  }
+
+  /// Ob [target] in [newest] nicht mehr sichtbar ist. Blättert von der ältesten
+  /// sichtbaren Nachricht rückwärts, höchstens zehn Seiten. Abbruch, Fehler
+  /// oder unklare Seiten gelten als „nicht sicher“ (`false`).
+  Future<bool> _replyRefused(ChatRoom room, ChatPage newest, int target) async {
+    var messages = newest.messages;
+    var hasMore = newest.hasMore;
+    for (var page = 0;; page++) {
+      if (api.sessionEnded) return false;
+      if (messages.any((message) => message.id == target)) return false;
+      final oldest = messages.isEmpty ? null : messages.first.id;
+      if (oldest == null) return !hasMore;
+      if (oldest < target || !hasMore) return true;
+      if (page >= 10) return false;
+      try {
+        final older = await room.loadBefore(api, oldest);
+        if (api.sessionEnded) return false;
+        messages = older.messages;
+        hasMore = older.hasMore;
+      } on ApiException {
+        return false;
+      }
+    }
   }
 
   /// Verbindung, Überlast oder fremde Antwort (WLAN-Anmeldeseite): später

@@ -4004,6 +4004,12 @@ abstract class AppLocalizations {
   /// **'Die Installation ist fehlgeschlagen.'**
   String get appUpdateErrorInstall;
 
+  /// No description provided for @appUpdateErrorSettings.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Einstellungen ließen sich nicht öffnen. Lade die App stattdessen im Browser herunter.'**
+  String get appUpdateErrorSettings;
+
   /// No description provided for @chatPendingWaiting.
   ///
   /// In de, this message translates to:

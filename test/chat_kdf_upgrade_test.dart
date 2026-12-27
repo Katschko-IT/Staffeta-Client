@@ -151,6 +151,28 @@ void main() {
     await settle(posts: 1);
   });
 
+  test('Abmelden während der Einrichtung registriert nichts', () async {
+    identity.stored = null;
+    final chat = await opened();
+    expect(chat.phase, ChatPhase.needsSetup);
+    final setup = chat.setup('gelber Bagger fährt nachts');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    api.endSession();
+    expect(await setup, isFalse);
+    expect(identity.posts, isEmpty);
+    expect(session.isUnlocked, isFalse);
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('Abmelden während des Entsperrens entsperrt nicht', () async {
+    final chat = await opened();
+    final unlocking = chat.unlock(_oldPassphrase);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    api.endSession();
+    expect(await unlocking, isFalse);
+    expect(session.isUnlocked, isFalse);
+    expect(identity.posts, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
   test('Einrichten offen: anderswo eingerichtet führt zum Entsperren', () async {
     identity.stored = null;
     final chat = await opened();
@@ -204,6 +226,16 @@ void main() {
     await settle();
     expect(identity.posts, hasLength(1));
   });
+
+  test('Passphrase mit eigenem Namen gilt beim Entsperren als schwach', () async {
+    const withName = 'ich-12-34-56-78';
+    identity
+      ..kdfNew = null
+      ..stored = _bundle(E2ee.wrapIdentity(ownPrivateJwk, withName));
+    final chat = await opened();
+    expect(await chat.unlock(withName), isTrue);
+    expect(session.weakPassphrase, isTrue);
+  }, timeout: const Timeout(Duration(minutes: 3)));
 
   test('Server 0.29: alles bleibt bei PBKDF2', () async {
     identity.kdfNew = null;

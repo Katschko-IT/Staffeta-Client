@@ -119,6 +119,40 @@ void main() {
     }
   });
 
+  test('Push iOS: Vordergrund nur bei aktivem Push, auch nach Neustart', () async {
+    final swift = await File('ios/Runner/AppDelegate.swift').readAsString();
+    expect(swift, contains('pushState'));
+    expect(swift, contains('UserDefaults'));
+    expect(swift, contains('pushStateActive'));
+    expect(swift, contains('guard pushState == pushStateActive else'));
+  });
+
+  test('Push Android: Chat-Pfad ohne Query konservativ erkennen', () async {
+    final kotlin = await File(
+      'android/app/src/main/kotlin/de/wachbuch/wachbuch_mobile/Push.kt',
+    ).readAsString();
+    expect(kotlin, contains('substringBefore'));
+    expect(kotlin, contains('path == "/chat" || path.startsWith("/chat/")'));
+    expect(kotlin, isNot(contains('Uri.parse')));
+    expect(kotlin, isNot(contains('PRIVATE_CHAT')));
+    expect(kotlin, isNot(contains('GROUP_CHAT')));
+  });
+
+  test('Push Android/iOS: Abmelden entfernt nur angezeigte Push-Meldungen', () async {
+    final kotlin = await File(
+      'android/app/src/main/kotlin/de/wachbuch/wachbuch_mobile/Push.kt',
+    ).readAsString();
+    expect(kotlin, contains('clearPushNotifications'));
+    expect(kotlin, contains('activeNotifications'));
+    expect(kotlin, contains('push_channel_id'));
+    expect(kotlin, isNot(contains('cancelAll')));
+
+    final swift = await File('ios/Runner/AppDelegate.swift').readAsString();
+    expect(swift, contains('removeDeliveredNotifications'));
+    expect(swift, contains('UNPushNotificationTrigger'));
+    expect(swift, isNot(contains('removeAllDeliveredNotifications')));
+  });
+
   test('Chat-Medien: Systemauswahl statt Rechten auf die Mediathek', () async {
     final src = Directory('android/app/src');
     for (final file in src.listSync(recursive: true).whereType<File>()) {

@@ -220,18 +220,8 @@ void discardPicked(File file) {
   }
 }
 
-/// Längste Kante 1280 px, JPEG um 400 KB. Das Bild wird neu geschrieben; EXIF
-/// und Aufnahmeort des Originals kommen dabei nicht mit.
-Future<PreparedChatMedia> shrinkChatImage(
-  Uint8List original, {
-  int targetBytes = chatImageTargetBytes,
-}) async {
-  final int width;
-  final int height;
-  final ByteData? pixels;
-  try {
-    // Flutter dreht das Bild dabei schon nach seiner EXIF-Ausrichtung.
-    final codec = await ui.instantiateImageCodecWithSize(
+Future<ui.Codec> _decodeChatImage(Uint8List original) async =>
+    ui.instantiateImageCodecWithSize(
       await ui.ImmutableBuffer.fromUint8List(original),
       getTargetSize: (width, height) {
         final longest = width > height ? width : height;
@@ -240,14 +230,33 @@ Future<PreparedChatMedia> shrinkChatImage(
         return ui.TargetImageSize(width: scaled(width), height: scaled(height));
       },
     );
-    final image = (await codec.getNextFrame()).image;
-    width = image.width;
-    height = image.height;
-    pixels = await image.toByteData();
-    image.dispose();
-    codec.dispose();
+
+/// Längste Kante 1280 px, JPEG um 400 KB. Das Bild wird neu geschrieben; EXIF
+/// und Aufnahmeort des Originals kommen dabei nicht mit.
+Future<PreparedChatMedia> shrinkChatImage(
+  Uint8List original, {
+  int targetBytes = chatImageTargetBytes,
+  Future<ui.Codec> Function(Uint8List original)? decode,
+}) async {
+  final int width;
+  final int height;
+  final ByteData? pixels;
+  ui.Codec? codec;
+  ui.Image? image;
+  try {
+    // Flutter dreht das Bild dabei schon nach seiner EXIF-Ausrichtung.
+    final currentCodec = await (decode ?? _decodeChatImage)(original);
+    codec = currentCodec;
+    final decoded = (await currentCodec.getNextFrame()).image;
+    image = decoded;
+    width = decoded.width;
+    height = decoded.height;
+    pixels = await decoded.toByteData();
   } on Object {
     throw const ChatMediaDeviceException(ChatMediaProblem.unsupported);
+  } finally {
+    image?.dispose();
+    codec?.dispose();
   }
   if (pixels == null) throw const ChatMediaDeviceException(ChatMediaProblem.failed);
   final rgba = pixels.buffer.asUint8List(pixels.offsetInBytes, pixels.lengthInBytes);

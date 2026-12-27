@@ -76,7 +76,10 @@ lassen. Sonst lassen sich Play-App und Web-App nicht gegenseitig aktualisieren.
 
 Danach fragt Android selbst nach. Ohne Zustimmung wird nichts installiert. Beim
 ersten Mal muss „Apps aus dieser Quelle zulassen“ für Staffeta aktiviert werden;
-die App öffnet die passende Einstellung.
+die App öffnet die passende Einstellung. Lässt sich die Einstellung nicht öffnen
+oder bleibt die Erlaubnis verweigert, erklärt der Pflicht-Dialog das und bietet
+„Im Browser herunterladen“ an. Der Dialog bleibt nicht schließbar; scheitert auch
+das Öffnen des Browsers, steht die Adresse direkt im Dialog.
 
 Ein Wachenserver kann der Variante `direct` keine andere APK unterschieben: Der
 Update-Hinweis des Servers (`/api/v1/check-update/`) öffnet dort keinen Link.
