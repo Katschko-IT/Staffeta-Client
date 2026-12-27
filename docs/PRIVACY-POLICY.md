@@ -2,7 +2,7 @@
 
 **Stand / Last updated:** 24. Dezember 2026 (App 1.4)  
 **App:** Staffeta für iOS und Android  
-**Quellcode:** https://github.com/Katschko-IT/Wachbuch-Client
+**Quellcode:** https://github.com/Katschko-IT/Staffeta-Client
 
 Staffeta ist ein Open-Source-Client für selbst gehostete Staffeta-Server. Die App ist weder eine offizielle Behörden-App noch ein Patienten-, Einsatzleit-, Alarmierungs- oder ePCR-System.
 

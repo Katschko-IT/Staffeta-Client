@@ -30,7 +30,7 @@ Plattform), ob ein Update Pflicht ist.
 | `https://app.katschko.de/staffeta/version.json` | `version.json` aus dem Release, unverändert |
 | `https://app.katschko.de/download/staffeta/Staffeta_X.Y.Z-release.apk` | APK aus dem Release, unverändert |
 
-- Quelle: neuestes Release von `Katschko-IT/Wachbuch-Client` (öffentlich, kein
+- Quelle: neuestes Release von `Katschko-IT/Staffeta-Client` (öffentlich, kein
   Token nötig). Die Releases `v0.4.0` und `v0.5.0` haben kein `version.json` und
   sind zu überspringen.
 - Zuerst die APK ablegen und ihre SHA-256 gegen `version.json` prüfen, erst

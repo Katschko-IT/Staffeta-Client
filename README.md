@@ -4,7 +4,7 @@ Open-Source-Begleit-App für das selbst gehostete **[Staffeta](https://github.co
 
 | | |
 | --- | --- |
-| **Client** | https://github.com/Katschko-IT/Wachbuch-Client |
+| **Client** | https://github.com/Katschko-IT/Staffeta-Client |
 | **Server** | https://github.com/Katschko-IT/Rettungswache-Wachbuch |
 | **Lizenz** | AGPL-3.0-or-later |
 | **API** | `/api/v1/` · Token-Auth |
@@ -90,7 +90,7 @@ nicht die heutige Oberfläche. Details: [`landing/README.md`](landing/README.md)
 ## Lokaler Start
 
 ```bash
-git clone https://github.com/Katschko-IT/Wachbuch-Client.git
+git clone https://github.com/Katschko-IT/Staffeta-Client.git
 cd Wachbuch-Client
 flutter pub get
 flutter test

@@ -8,7 +8,7 @@ import 'package:wachbuch_mobile/ui/offline_cache_card.dart';
 const _privacyPolicyUri =
     'https://app.katschko.de/staffeta/datenschutz/';
 const _supportUri =
-    'https://github.com/Katschko-IT/Wachbuch-Client/'
+    'https://github.com/Katschko-IT/Staffeta-Client/'
     'blob/main/docs/SUPPORT.md';
 
 /// Store-facing privacy information that remains reachable before login.
